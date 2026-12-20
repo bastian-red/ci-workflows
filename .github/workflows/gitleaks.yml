@@ -1,0 +1,45 @@
+# Reusable secret scan: the gitleaks CLI over the full git history, pinned by
+# version and SHA256. A repo-local .gitleaks.toml is picked up automatically.
+#
+# Not gitleaks-action: it scans "<first pushed commit>^..HEAD", which fails
+# with "unknown revision" on a push that contains the root commit.
+#
+#   jobs:
+#     secrets:
+#       uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.0.0
+name: gitleaks
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: "8.30.1"
+      sha256:
+        description: SHA256 of gitleaks_<version>_linux_x64.tar.gz (from the release's checksums.txt).
+        type: string
+        default: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: gitleaks (full history)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks ${{ inputs.version }}
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan every commit
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .'

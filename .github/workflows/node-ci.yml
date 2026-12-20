@@ -1,0 +1,82 @@
+# Reusable CI for a pnpm project: install from the lockfile, then lint,
+# typecheck, test and build. An empty command skips its step.
+#
+#   jobs:
+#     node:
+#       uses: bastian-red/ci-workflows/.github/workflows/node-ci.yml@<sha> # v1.0.0
+name: node-ci
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory of the project inside the repo (holds package.json and pnpm-lock.yaml).
+        type: string
+        default: "."
+      node-version:
+        description: Node.js version. 24 is the active LTS; 20 reached end of life in April 2026.
+        type: string
+        default: "24"
+      install:
+        type: string
+        default: pnpm install --frozen-lockfile
+      lint:
+        type: string
+        default: pnpm lint
+      typecheck:
+        type: string
+        default: pnpm typecheck
+      test:
+        type: string
+        default: pnpm test
+      build:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: node ${{ inputs.node-version }} (lint, typecheck, test)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Reads the pnpm version from package.json "packageManager".
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ inputs.working-directory }}/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+          cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+      - name: Install
+        env:
+          CMD: ${{ inputs.install }}
+        run: bash -c "$CMD"
+      - name: Lint
+        if: inputs.lint != ''
+        env:
+          CMD: ${{ inputs.lint }}
+        run: bash -c "$CMD"
+      - name: Typecheck
+        if: inputs.typecheck != ''
+        env:
+          CMD: ${{ inputs.typecheck }}
+        run: bash -c "$CMD"
+      - name: Test
+        if: inputs.test != ''
+        env:
+          CMD: ${{ inputs.test }}
+        run: bash -c "$CMD"
+      - name: Build
+        if: inputs.build != ''
+        env:
+          CMD: ${{ inputs.build }}
+        run: bash -c "$CMD"

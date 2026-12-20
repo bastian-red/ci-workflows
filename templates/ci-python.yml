@@ -1,0 +1,20 @@
+# Copy to .github/workflows/ci.yml in a Python repo, then replace <sha> with
+# the commit of the release tag:
+#   git ls-remote https://github.com/bastian-red/ci-workflows refs/tags/v1.0.0
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.0.0
+    with:
+      mypy-targets: src # the package directory
+  secrets:
+    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.0.0

@@ -1,0 +1,16 @@
+# Copy to .github/workflows/ci.yml in a pnpm repo (see ci-python.yml for <sha>).
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    uses: bastian-red/ci-workflows/.github/workflows/node-ci.yml@<sha> # v1.0.0
+  secrets:
+    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.0.0

@@ -1,0 +1,114 @@
+# Reusable CI for a Python project: ruff and mypy once, pytest on a version matrix.
+#
+#   jobs:
+#     python:
+#       uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.0.0
+#       with:
+#         mypy-targets: scanner
+name: python-ci
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory of the project inside the repo.
+        type: string
+        default: "."
+      python-versions:
+        description: JSON list of Python versions for the test matrix.
+        type: string
+        default: '["3.10", "3.11", "3.12", "3.13"]'
+      lint-python:
+        description: Python version for the lint job.
+        type: string
+        default: "3.13"
+      install:
+        description: Command that installs the project with its dev tools (ruff, mypy, pytest).
+        type: string
+        default: 'pip install -e ".[dev]"'
+      ruff-format:
+        description: Also fail when `ruff format --check` finds unformatted files.
+        type: boolean
+        default: false
+      mypy-targets:
+        description: Paths passed to mypy. Empty skips mypy.
+        type: string
+        default: ""
+      pytest-args:
+        description: Extra arguments for pytest.
+        type: string
+        default: ""
+      extra-check:
+        description: Command run after lint, such as an eval with a pass threshold. Empty skips it.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint (ruff, mypy)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.lint-python }}
+      - name: Install
+        env:
+          INSTALL: ${{ inputs.install }}
+        run: |
+          python -m pip install --upgrade pip
+          bash -c "$INSTALL"
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format --check
+        if: inputs.ruff-format
+        run: ruff format --check .
+      - name: mypy
+        if: inputs.mypy-targets != ''
+        env:
+          TARGETS: ${{ inputs.mypy-targets }}
+        run: |
+          # Word splitting on purpose: TARGETS is a space-separated path list.
+          # shellcheck disable=SC2086
+          mypy $TARGETS
+      - name: Extra check
+        if: inputs.extra-check != ''
+        env:
+          EXTRA: ${{ inputs.extra-check }}
+        run: bash -c "$EXTRA"
+
+  test:
+    name: pytest (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.python-versions) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        env:
+          INSTALL: ${{ inputs.install }}
+        run: |
+          python -m pip install --upgrade pip
+          bash -c "$INSTALL"
+      - name: pytest
+        env:
+          ARGS: ${{ inputs.pytest-args }}
+        run: bash -c "python -m pytest $ARGS"

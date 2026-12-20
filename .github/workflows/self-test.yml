@@ -1,0 +1,74 @@
+# Proves the reusable workflows and the hook work, against the fixtures here.
+name: self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so a runner image change that breaks a caller shows up here first.
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: pins, actionlint, shellcheck
+    runs-on: ubuntu-24.04
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every action is pinned by commit SHA
+        run: ./scripts/check-pins.sh
+      - name: actionlint
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/actionlint.tgz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+      - name: shellcheck
+        run: shellcheck hooks/pre-commit scripts/*.sh
+
+  hook:
+    name: pre-commit hook blocks a planted secret
+    runs-on: ubuntu-24.04
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$HOME/.local/bin" gitleaks
+      - name: Hook test
+        run: ./scripts/test-hook.sh
+
+  python:
+    uses: ./.github/workflows/python-ci.yml
+    with:
+      working-directory: fixtures/python-app
+      python-versions: '["3.10", "3.13"]'
+      ruff-format: true
+      mypy-targets: src
+      extra-check: python -c "import fixture_app; assert fixture_app.add(2, 3) == 5"
+
+  node:
+    uses: ./.github/workflows/node-ci.yml
+    with:
+      working-directory: fixtures/node-app
+      typecheck: ""
+
+  secrets:
+    uses: ./.github/workflows/gitleaks.yml

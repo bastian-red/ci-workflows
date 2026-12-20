@@ -1,0 +1,13 @@
+# Shared gitleaks config: the default rules, plus an allowlist for lockfiles,
+# whose integrity hashes trip the generic high-entropy rule. Copy it to a repo
+# root; gitleaks picks up ./.gitleaks.toml on its own.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Lockfile integrity hashes"
+paths = [
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)uv\.lock$''',
+]
