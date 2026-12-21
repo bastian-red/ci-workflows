@@ -2,7 +2,7 @@
 #
 #   jobs:
 #     python:
-#       uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.1.0
+#       uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.2.0
 #       with:
 #         mypy-targets: scanner
 name: python-ci
@@ -15,9 +15,9 @@ on:
         type: string
         default: "."
       python-versions:
-        description: JSON list of Python versions for the test matrix.
+        description: JSON list of Python versions for the test matrix. 3.10 reached end of life in October 2026.
         type: string
-        default: '["3.10", "3.11", "3.12", "3.13"]'
+        default: '["3.11", "3.12", "3.13"]'
       lint-python:
         description: Python version for the lint job.
         type: string

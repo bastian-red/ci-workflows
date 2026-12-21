@@ -59,7 +59,7 @@ jobs:
     uses: ./.github/workflows/python-ci.yml
     with:
       working-directory: fixtures/python-app
-      python-versions: '["3.10", "3.13"]'
+      python-versions: '["3.11", "3.13"]'
       ruff-format: true
       mypy-targets: src
       extra-check: python -c "import fixture_app; assert fixture_app.add(2, 3) == 5"

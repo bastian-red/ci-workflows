@@ -6,7 +6,7 @@
 #
 #   jobs:
 #     secrets:
-#       uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.1.0
+#       uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.2.0
 name: gitleaks
 
 on:

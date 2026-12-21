@@ -11,6 +11,6 @@ permissions:
 
 jobs:
   node:
-    uses: bastian-red/ci-workflows/.github/workflows/node-ci.yml@<sha> # v1.1.0
+    uses: bastian-red/ci-workflows/.github/workflows/node-ci.yml@<sha> # v1.2.0
   secrets:
-    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.1.0
+    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.2.0

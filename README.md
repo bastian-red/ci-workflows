@@ -26,17 +26,17 @@ permissions:
   contents: read
 jobs:
   python:
-    uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.1.0
+    uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.2.0
     with:
       mypy-targets: scanner
-      python-versions: '["3.10", "3.11", "3.12", "3.13"]'
+      python-versions: '["3.11", "3.12", "3.13"]'
   secrets:
-    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.1.0
+    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.2.0
 ```
 
 Pin the commit SHA of a release tag, never a branch or a bare tag:
 ```bash
-git ls-remote https://github.com/bastian-red/ci-workflows refs/tags/v1.1.0
+git ls-remote https://github.com/bastian-red/ci-workflows refs/tags/v1.2.0
 ```
 Dependabot's `github-actions` updater (in both templates) then proposes new SHAs as releases come out.
 
@@ -44,7 +44,7 @@ Dependabot's `github-actions` updater (in both templates) then proposes new SHAs
 | Input | Default | |
 |---|---|---|
 | `working-directory` | `.` | project directory inside the repo |
-| `python-versions` | `["3.10", "3.11", "3.12", "3.13"]` | JSON list for the test matrix |
+| `python-versions` | `["3.11", "3.12", "3.13"]` | JSON list for the test matrix |
 | `lint-python` | `3.13` | version for the lint job |
 | `install` | `pip install -e ".[dev]"` | installs the project with ruff, mypy and pytest |
 | `ruff-format` | `false` | also run `ruff format --check` |
