@@ -2,7 +2,7 @@
 #
 #   jobs:
 #     python:
-#       uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.0.0
+#       uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.1.0
 #       with:
 #         mypy-targets: scanner
 name: python-ci

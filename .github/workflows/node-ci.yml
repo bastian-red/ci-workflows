@@ -1,18 +1,23 @@
-# Reusable CI for a pnpm project: install from the lockfile, then lint,
-# typecheck, test and build. An empty command skips its step.
+# Reusable CI for a pnpm or npm project: install from the lockfile, then lint,
+# typecheck, test and build. An empty command skips its step. For npm, pass
+# package-manager: npm and the npm commands (install: npm ci, test: npm test).
 #
 #   jobs:
 #     node:
-#       uses: bastian-red/ci-workflows/.github/workflows/node-ci.yml@<sha> # v1.0.0
+#       uses: bastian-red/ci-workflows/.github/workflows/node-ci.yml@<sha> # v1.1.0
 name: node-ci
 
 on:
   workflow_call:
     inputs:
       working-directory:
-        description: Directory of the project inside the repo (holds package.json and pnpm-lock.yaml).
+        description: Directory of the project inside the repo (holds package.json and its lockfile).
         type: string
         default: "."
+      package-manager:
+        description: pnpm (version from package.json "packageManager") or npm.
+        type: string
+        default: pnpm
       node-version:
         description: Node.js version. 24 is the active LTS; 20 reached end of life in April 2026.
         type: string
@@ -48,14 +53,22 @@ jobs:
         with:
           persist-credentials: false
       # Reads the pnpm version from package.json "packageManager".
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: inputs.package-manager == 'pnpm'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: ${{ inputs.working-directory }}/package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
-          cache: pnpm
-          cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+          cache: ${{ inputs.package-manager }}
+          cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.package-manager == 'npm' && 'package-lock.json' || 'pnpm-lock.yaml' }}
+      - name: Check package manager
+        if: inputs.package-manager != 'pnpm' && inputs.package-manager != 'npm'
+        env:
+          PM: ${{ inputs.package-manager }}
+        run: |
+          echo "package-manager must be pnpm or npm, got: $PM" >&2
+          exit 1
       - name: Install
         env:
           CMD: ${{ inputs.install }}

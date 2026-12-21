@@ -70,5 +70,15 @@ jobs:
       working-directory: fixtures/node-app
       typecheck: ""
 
+  node-npm:
+    uses: ./.github/workflows/node-ci.yml
+    with:
+      working-directory: fixtures/npm-app
+      package-manager: npm
+      install: npm ci
+      lint: npm run lint
+      typecheck: ""
+      test: npm test
+
   secrets:
     uses: ./.github/workflows/gitleaks.yml

@@ -7,7 +7,7 @@ Reusable GitHub Actions workflows, a shared pre-commit hook and Dependabot templ
 | Piece | What it does |
 |---|---|
 | [`python-ci.yml`](.github/workflows/python-ci.yml) | ruff (and optionally `ruff format --check`), mypy, an optional extra check such as an eval, and pytest on a version matrix |
-| [`node-ci.yml`](.github/workflows/node-ci.yml) | pnpm install from the lockfile, then lint, typecheck, test and build on Node 24 |
+| [`node-ci.yml`](.github/workflows/node-ci.yml) | pnpm or npm install from the lockfile, then lint, typecheck, test and build on Node 24 |
 | [`gitleaks.yml`](.github/workflows/gitleaks.yml) | gitleaks CLI over the **full** git history, pinned by version and SHA256 |
 | [`hooks/pre-commit`](hooks/pre-commit) | gate tests, then gitleaks on the staged changes |
 | [`templates/`](templates/) | caller workflows and Dependabot configs to copy into a repo |
@@ -26,17 +26,17 @@ permissions:
   contents: read
 jobs:
   python:
-    uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.0.0
+    uses: bastian-red/ci-workflows/.github/workflows/python-ci.yml@<sha> # v1.1.0
     with:
       mypy-targets: scanner
       python-versions: '["3.10", "3.11", "3.12", "3.13"]'
   secrets:
-    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.0.0
+    uses: bastian-red/ci-workflows/.github/workflows/gitleaks.yml@<sha> # v1.1.0
 ```
 
 Pin the commit SHA of a release tag, never a branch or a bare tag:
 ```bash
-git ls-remote https://github.com/bastian-red/ci-workflows refs/tags/v1.0.0
+git ls-remote https://github.com/bastian-red/ci-workflows refs/tags/v1.1.0
 ```
 Dependabot's `github-actions` updater (in both templates) then proposes new SHAs as releases come out.
 
@@ -56,12 +56,21 @@ Dependabot's `github-actions` updater (in both templates) then proposes new SHAs
 | Input | Default |
 |---|---|
 | `working-directory` | `.` |
+| `package-manager` | `pnpm` (or `npm`) |
 | `node-version` | `24` |
 | `install` | `pnpm install --frozen-lockfile` |
 | `lint` / `typecheck` / `test` | `pnpm lint` / `pnpm typecheck` / `pnpm test` |
 | `build` | empty (skip) |
 
-An empty command skips its step. The pnpm version comes from `packageManager` in `package.json`.
+An empty command skips its step. The pnpm version comes from `packageManager` in `package.json`. For npm, pass the npm commands too:
+```yaml
+    with:
+      package-manager: npm
+      install: npm ci
+      lint: npm run lint
+      typecheck: npm run typecheck
+      test: npm test
+```
 
 ### gitleaks inputs
 `version` and `sha256` (of `gitleaks_<version>_linux_x64.tar.gz`, from the release's `checksums.txt`). A `.gitleaks.toml` at the caller's root is used automatically.
