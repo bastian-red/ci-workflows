@@ -49,6 +49,13 @@ jobs:
       run:
         working-directory: ${{ inputs.working-directory }}
     steps:
+      - name: Check package manager
+        if: inputs.package-manager != 'pnpm' && inputs.package-manager != 'npm'
+        env:
+          PM: ${{ inputs.package-manager }}
+        run: |
+          echo "package-manager must be pnpm or npm, got: $PM" >&2
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -62,13 +69,6 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: ${{ inputs.package-manager }}
           cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.package-manager == 'npm' && 'package-lock.json' || 'pnpm-lock.yaml' }}
-      - name: Check package manager
-        if: inputs.package-manager != 'pnpm' && inputs.package-manager != 'npm'
-        env:
-          PM: ${{ inputs.package-manager }}
-        run: |
-          echo "package-manager must be pnpm or npm, got: $PM" >&2
-          exit 1
       - name: Install
         env:
           CMD: ${{ inputs.install }}
